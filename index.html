@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="Подбор мебели и интерьеров. Неофициальный концепт AMI HOME."
+    />
+    <meta property="og:title" content="AMI HOME — портфолио" />
+    <meta
+      property="og:description"
+      content="Интерактивный концепт магазина мебели"
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://batbatbataman79-cmd.github.io/ami-home-redesign/img/hero.webp"
+    />
+    <script>
+      const route = location.hash.split("?")[0];
+      if (!route || route === "#/" || route === "#/product/bergamo") {
+        const asset = document.createElement("link");
+        asset.rel = "preload";
+        asset.as = "image";
+        asset.fetchPriority = "high";
+        asset.href =
+          "./img/" +
+          (route.includes("bergamo")
+            ? "bergamo"
+            : matchMedia("(max-width:700px)").matches
+              ? "small-hero"
+              : "hero") +
+          ".webp";
+        document.head.append(asset);
+      }
+    </script>
+    <link rel="icon" href="./img/logo.webp" />
+    <title>AMI HOME — концепт магазина мебели</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
