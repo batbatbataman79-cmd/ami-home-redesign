@@ -65,7 +65,8 @@ test("Покупка из каталога, возврат, разные вар�
   await p.goBack();
   await expect(p.locator(".chips")).toContainText("Прямой диван");
   await item(p).locator("h3 a").click();
-  await p.getByRole("button", { name: "Оливковый" }).click();
+  await expect(p.locator(".specs h1")).toContainText("Бергамо");
+  await p.locator(".specs").getByRole("button", { name: "Оливковый" }).click();
   await expect(p.locator(".zoom img")).toHaveAttribute("src", /color2/);
   await p.getByRole("button", { name: "Велюр", exact: true }).click();
   await p.locator(".config select").selectOption({ index: 1 });
