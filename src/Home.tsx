@@ -86,7 +86,13 @@ export function Categories({
             key={id}
             to={id === active ? "/catalog" : categoryPath(id)}
           >
-            <img loading={home ? "eager" : "lazy"} src={img(pic)} alt="" />
+            <img
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
+              src={img(pic)}
+              alt=""
+            />
             <span>{t}</span>
           </Link>
         ))}
@@ -254,7 +260,13 @@ export function Home() {
             const Icon = [Sofa, BedDouble, Baby, CookingPot, Shirt, Laptop][i];
             return (
               <Link key={r} to={"/rooms?room=" + rooms[r].id}>
-                <img loading="lazy" src={img("room" + i)} alt="" />
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  fetchPriority="low"
+                  src={img("room" + i)}
+                  alt=""
+                />
                 <span>
                   <Icon />
                   {rooms[r].room}
@@ -267,7 +279,7 @@ export function Home() {
       </section>
       <div className="two promos">
         <Link to="/rooms" className="banner warm">
-          <img src={img("green")} alt="" loading="lazy" />
+          <img src={img("green")} alt="" loading="lazy" decoding="async" />
           <h2>Готовые интерьерные решения</h2>
           <p>
             Подборки мебели для обустройства
@@ -280,7 +292,7 @@ export function Home() {
           </span>
         </Link>
         <Link to="/offers" className="banner pink">
-          <img src={img("deal")} alt="" loading="lazy" />
+          <img src={img("deal")} alt="" loading="lazy" decoding="async" />
           <h2>Акции и спецпредложения</h2>
           <p>
             Выгодные цены на мебель
@@ -346,7 +358,7 @@ export function Home() {
       </Link>
       <div className="two company">
         <Link to="/about" className="banner">
-          <img src={img("about")} alt="" loading="lazy" />
+          <img src={img("about")} alt="" loading="lazy" decoding="async" />
           <b className="red">О компании AMI</b>
           <h2>
             Белорусская сеть

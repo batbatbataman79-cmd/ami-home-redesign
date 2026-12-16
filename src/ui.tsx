@@ -288,7 +288,13 @@ export function Card({
         }
       >
         <Link to={to} onClick={() => track("select_item", { id })}>
-          <img loading="lazy" src={img(photo || p.images[0])} alt={p.name} />
+          <img
+            loading="lazy"
+            decoding="async"
+            fetchPriority={compact ? "low" : "auto"}
+            src={img(photo || p.images[0])}
+            alt={p.name}
+          />
         </Link>
         <div className="labels">
           {children}
