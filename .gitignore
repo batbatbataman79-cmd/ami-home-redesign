@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.local/
+.impeccable/
+graphify-out/
+test-results/
+playwright-report/
+*.log
+.env*
