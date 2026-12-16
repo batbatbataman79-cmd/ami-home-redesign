@@ -171,6 +171,12 @@ test("Клавиатура и модальные окна", async ({ page: p }) 
   await p.locator(".trigger").focus();
   await p.keyboard.press("Enter");
   await expect(p.locator(".mega")).toBeVisible();
+  await p.keyboard.press("Tab");
+  await expect(
+    p.locator(".mega aside button[aria-pressed=true]"),
+  ).toBeFocused();
+  await p.keyboard.press("ArrowRight");
+  await expect(p.locator(".mega h2 a")).toBeFocused();
   await p.keyboard.press("Escape");
   await expect(p.locator(".mega")).toHaveCount(0);
   await expect(p.locator(".trigger")).toBeFocused();
@@ -184,4 +190,57 @@ test("Суммы и целостность каталога", async () => {
   const cart = ["bergamo", "sorrento", "lorenzo"].map((id) => line(db[id]));
   expect(sum(cart)).toMatchObject({ total: 4387, saving: 710, qty: 3 });
   expect(unit(line(db.bergamo, "Бежевый", "Велюр"))).toBe(1759);
+});
+test("Все модели, категории, интерьеры и внутренние ссылки", async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  const { categories, rooms } = await import("../src/data");
+  const urls = new Set([
+    "#/",
+    ...products.map((p) => "#/product/" + p.id),
+    ...categories.map(([cat]) => "#/catalog/" + cat),
+    ...rooms.map((r) => "#/rooms/" + r.id),
+  ]);
+  for (const path of urls) {
+    await page.goto("./" + path);
+    await page.locator("main .loading").waitFor({ state: "hidden" });
+    const check = await page.evaluate(async () => {
+      const images = Array.from(document.images);
+      await Promise.all(
+        images.map((im) => {
+          im.loading = "eager";
+          return im.decode().catch(() => null);
+        }),
+      );
+      return {
+        links: Array.from(document.links).map(
+          (a) => a.getAttribute("href") || "",
+        ),
+        missing: images.filter((im) => !im.naturalWidth).map((im) => im.src),
+        empty:
+          !document.querySelector("main")?.textContent?.trim() ||
+          document
+            .querySelector("main")
+            ?.textContent?.includes("404 · Страница не найдена"),
+        unnamed: Array.from(document.querySelectorAll("button,a"))
+          .filter(
+            (el) =>
+              !el.getAttribute("aria-label") &&
+              !el.getAttribute("title") &&
+              !el.textContent?.trim() &&
+              !el.querySelector('img[alt]:not([alt=""])'),
+          )
+          .map((el) => el.outerHTML.slice(0, 120)),
+      };
+    });
+    expect(check.empty, path).toBeFalsy();
+    expect(check.missing, path).toEqual([]);
+    expect(check.unnamed, path).toEqual([]);
+    for (const href of check.links) {
+      expect(href, path).not.toBe("");
+      if (href.startsWith("#/")) urls.add(href);
+    }
+  }
+  console.log("Проверено URL", urls.size);
 });

@@ -7,6 +7,8 @@ const chrome = await launch({
   chromeFlags: ["--headless=new", "--disable-extensions", "--no-first-run"],
 });
 try {
+  // Let the browser finish starting on a blank tab. The shop still loads cold.
+  await new Promise((resolve) => setTimeout(resolve, 5000));
   for (const [id, path] of [
     ["home", ""],
     ["catalog", "#/catalog/sofas"],

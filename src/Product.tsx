@@ -32,7 +32,7 @@ export const colorImages: Record<string, string> = {
 export const related = ["pillow", "throw", "lamp", "rug", "lorenzo", "b15"];
 export function ProductPage() {
   const id = useParams().id!,
-    p = db[id],
+    p = Object.hasOwn(db, id) ? db[id] : undefined,
     nav = useNavigate();
   const [color, setColor] = useState(p?.color),
     [fabric, setFabric] = useState(p?.material),
@@ -52,7 +52,7 @@ export function ProductPage() {
   if (!p) return <Missing />;
   const l = line(p, color, fabric, option),
     price = unit(l),
-    variant = id === "bergamo" && colorImages[color];
+    variant = id === "bergamo" && colorImages[color ?? p.color];
   const photos = variant
     ? [variant]
     : id === "bergamo"
@@ -239,6 +239,12 @@ export function ProductPage() {
           </div>
         </div>
       </div>
+      <details className="productServices">
+        <summary>
+          Доставка, оплата и гарантия <ChevronDown />
+        </summary>
+        <Benefits mode="vertical" />
+      </details>
       <nav className="tabs">
         {[
           "Описание",

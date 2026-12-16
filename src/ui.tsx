@@ -158,7 +158,13 @@ export function Compare({ id, full = false }: { id: string; full?: boolean }) {
   return (
     <button
       className={full ? "outline" : "circle compare"}
-      aria-label={has ? "Убрать из сравнения" : "Сравнить"}
+      aria-label={
+        has
+          ? full
+            ? "В сравнении. Убрать из сравнения"
+            : "Убрать из сравнения"
+          : "Сравнить"
+      }
       aria-pressed={has}
       onClick={() => toggle("compare", id)}
     >
@@ -188,7 +194,16 @@ export function Add({ l, full = false }: { l: Line; full?: boolean }) {
     <button
       className={"primary buy " + (full ? "full" : "")}
       disabled={!available(l)}
-      aria-label={"В корзину — " + db[l.id].name + " " + money(unit(l))}
+      aria-label={
+        (added
+          ? "Добавлено — "
+          : available(l)
+            ? "В корзину — "
+            : "Нет в наличии — ") +
+        db[l.id].name +
+        " " +
+        money(unit(l))
+      }
       onClick={() => {
         add(l);
         setAdded(true);

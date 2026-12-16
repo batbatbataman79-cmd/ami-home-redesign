@@ -1684,3 +1684,38 @@
     min-height: 36px;
   }
 }
+.productServices {
+  display: none;
+}
+.notice a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.labels input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+}
+.winter b span {
+  white-space: nowrap;
+}
+@media (max-width: 700px), (min-width: 901px) and (max-width: 1090px) {
+  .productServices {
+    display: block;
+    margin-top: 16px;
+  }
+  .productServices summary {
+    min-height: 44px;
+  }
+}
+@media (max-width: 700px) {
+  .winter b span {
+    font-size: 1.55em;
+  }
+  .winter b {
+    width: 5.2em;
+    flex: none;
+  }
+  .labels input[type="checkbox"] {
+    margin: 3px 4px;
+  }
+}

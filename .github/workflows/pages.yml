@@ -36,3 +36,24 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Lighthouse mobile
+        shell: bash
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4176 --strictPort &
+          for i in {1..30}; do
+            if curl -sf http://127.0.0.1:4176/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/measure.mjs | tee results.txt
+          echo '### Lighthouse · Performance, Accessibility, Best Practices · LCP, CLS, TBT' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' results.txt >> "$GITHUB_STEP_SUMMARY"

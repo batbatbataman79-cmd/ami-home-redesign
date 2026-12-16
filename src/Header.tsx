@@ -118,6 +118,7 @@ function Mega({ close }: { close: () => void }) {
       <div className="shade" onClick={close} />
       <nav
         className={"mega wrap enter " + (deeper ? "deep" : "")}
+        id="mega-menu"
         aria-label="Разделы каталога"
       >
         <aside>
@@ -134,10 +135,20 @@ function Mega({ close }: { close: () => void }) {
                 onClick={() => {
                   set(i);
                   go(true);
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLAnchorElement>(".mega h2 a")
+                      ?.focus({ preventScroll: true }),
+                  );
                   if (matchMedia("(max-width:700px)").matches)
                     document.querySelector(".mega")?.scrollTo(0, 0);
                 }}
                 onKeyDown={(e) => {
+                  if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                    return;
+                  }
                   if (["ArrowUp", "ArrowDown"].includes(e.key)) {
                     e.preventDefault();
                     const button =
@@ -173,7 +184,19 @@ function Mega({ close }: { close: () => void }) {
           </div>
         </aside>
         <div className="megaBody">
-          <button className="mobile" onClick={() => go(false)}>
+          <button
+            className="mobile"
+            onClick={() => {
+              go(false);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLButtonElement>(
+                    ".mega aside [aria-pressed=true]",
+                  )
+                  ?.focus(),
+              );
+            }}
+          >
             <ChevronLeft />
             Все категории
           </button>
@@ -458,6 +481,23 @@ export function Header() {
           <button
             aria-label="Каталог"
             ref={btn}
+            aria-controls={open ? "mega-menu" : undefined}
+            onKeyDown={(e) => {
+              if (
+                e.key === "ArrowDown" ||
+                (open && e.key === "Tab" && !e.shiftKey)
+              ) {
+                e.preventDefault();
+                set(true);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      ".mega aside button[aria-pressed=true]",
+                    )
+                    ?.focus(),
+                );
+              }
+            }}
             className="primary trigger"
             aria-expanded={open}
             onClick={() => set(!open)}
