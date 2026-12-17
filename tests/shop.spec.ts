@@ -313,3 +313,53 @@ test("Кухня — круглый стол и четыре стула", async 
   await expect(p.locator(".cartLine")).toHaveCount(2);
   await expect(p.locator(".total dd")).toHaveText(/1\s?370/);
 });
+
+test("Примерка Бергамо на телефоне", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("./#/product/bergamo");
+  await p.locator(".tryRoom").click();
+  const d = p.locator("dialog"),
+    canvas = d.locator("canvas"),
+    save = d.getByText("Сохранить фото");
+  await expect(save).toBeEnabled();
+  const pixels = () =>
+    canvas.evaluate(
+      (c) => (c as HTMLCanvasElement).toDataURL("image/jpeg", 0.25).length,
+    );
+  await d.locator("input[type=file]").setInputFiles("public/img/room5.webp");
+  await expect(d.getByText("Ваше фото")).toBeVisible();
+  const placed = await pixels();
+  await d.getByText("Без дивана").click();
+  await expect(save).toBeDisabled();
+  await expect.poll(pixels).not.toEqual(placed);
+  await d.getByText("С диваном").click();
+  await expect.poll(pixels).toBe(placed);
+  await canvas.press("ArrowLeft");
+  await expect.poll(pixels).not.toEqual(placed);
+  await d.getByLabel("Вернуть исходное положение").click();
+  await expect.poll(pixels).toBe(placed);
+  const box = (await canvas.boundingBox())!;
+  await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.7);
+  await p.mouse.down();
+  await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.55);
+  await p.mouse.up();
+  await expect.poll(pixels).not.toEqual(placed);
+  await d.getByRole("slider").fill("45");
+  await d.getByLabel("Синий").click();
+  await expect(save).toBeEnabled();
+  const download = p.waitForEvent("download");
+  await save.click();
+  expect((await download).suggestedFilename()).toBe("bergamo.jpg");
+  await d
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "broken.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("bad"),
+    });
+  await expect(d.getByRole("alert")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+  await p.goto("./#/product/milan");
+  await expect(p.locator(".tryRoom")).toHaveCount(0);
+});

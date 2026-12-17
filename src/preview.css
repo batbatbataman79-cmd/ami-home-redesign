@@ -1,0 +1,125 @@
+.tryRoom {
+  width: 100%;
+  margin-top: 12px;
+  gap: 10px;
+}
+dialog:has(.tryPanel) {
+  width: min(96vw, 1080px);
+  max-height: 96dvh;
+}
+.tryPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 30%);
+  gap: 24px;
+  align-items: center;
+}
+.tryStage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  background: #f7f6f5;
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.tryStage canvas {
+  max-width: 100%;
+  max-height: 70dvh;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -3px;
+}
+.tryStage canvas:active {
+  cursor: grabbing;
+}
+.tryToggle {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 8px 14px;
+  background: white;
+  box-shadow: var(--shadow);
+  border-radius: 24px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.tryTools {
+  display: grid;
+  gap: 10px;
+  font-size: 16px;
+}
+.tryTools p {
+  font-size: 14px;
+  margin: 0;
+}
+.tryTools small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tryTools .swatches {
+  padding: 3px 4px;
+  gap: 14px;
+}
+.tryTools .swatches button[title] {
+  width: 30px;
+  height: 30px;
+}
+.tryTools input[type="range"] {
+  margin: 4px 0 0;
+  display: block;
+  height: 24px;
+  accent-color: var(--red);
+}
+.tryTools .outline,
+.tryTools .primary,
+.tryRoom {
+  min-height: 44px;
+  font-size: 15px;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.tryActions {
+  display: flex;
+  gap: 8px;
+}
+.tryActions button:last-child {
+  flex: 1;
+}
+@media (max-width: 800px) {
+  .tryPanel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  dialog:has(.tryPanel) .dialogBody {
+    padding: 14px;
+    gap: 4px;
+  }
+  dialog:has(.tryPanel) .row {
+    flex-wrap: nowrap;
+  }
+  dialog:has(.tryPanel) h2 {
+    font-size: 18px;
+  }
+  .tryTools {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .tryTools p,
+  .tryTools small {
+    font-size: 12px;
+  }
+  .tryStage canvas {
+    max-height: 40dvh;
+  }
+  .tryRoom {
+    margin: 0 0 14px;
+  }
+  .tryToggle {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
+
+.tryTools label {
+  display: block;
+}

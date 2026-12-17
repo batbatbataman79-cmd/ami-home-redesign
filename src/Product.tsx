@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ChevronDown,
   Expand,
+  ImagePlus,
   ChevronRight,
   BedDouble,
   Box,
@@ -22,6 +23,7 @@ import {
   Rating,
   Shelf,
 } from "./ui";
+import { RoomPreview } from "./RoomPreview";
 import { Missing } from "./Catalog";
 export const colorImages: Record<string, string> = {
   Серый: "color0",
@@ -39,6 +41,7 @@ export function ProductPage() {
     [option, setOption] = useState(p?.options[0]),
     [more, setMore] = useState(false),
     [pic, setPic] = useState(0),
+    [preview, setPreview] = useState(false),
     [zoom, setZoom] = useState(false),
     [tab, setTab] = useState(0);
   const recent = useShop((s) => s.recent);
@@ -143,6 +146,30 @@ export function ProductPage() {
               <Fav id={id} />
             </div>
           </div>
+          {id === "bergamo" && (
+            <button
+              className="outline tryRoom"
+              onClick={() => setPreview(true)}
+            >
+              <ImagePlus />
+              Примерить в своей комнате
+            </button>
+          )}
+          {preview && (
+            <Popup
+              title="Бергамо в вашей комнате"
+              close={() => setPreview(false)}
+            >
+              <RoomPreview
+                color={color ?? p.color}
+                variants={colorImages}
+                choose={(c) => {
+                  setPic(0);
+                  setColor(c);
+                }}
+              />
+            </Popup>
+          )}
           {color !== p.color && !variant && (
             <small>
               На фото цвет «{p.color}». Выбранный оттенок показан на образце.
