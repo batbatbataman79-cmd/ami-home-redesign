@@ -51,7 +51,7 @@ export const available = (l: Line) =>
   db[l.id].stock && !(l.id === "bergamo" && l.color === "Белый");
 export const lineKey = (l: Line) =>
   [l.id, l.color, l.fabric, l.option].join("|");
-export function sum(lines: Line[], promo = false, shipping = 0) {
+export function sum(lines: Line[], promo = false, shipping = 0, points = 0) {
   const qty = lines.reduce((n, l) => n + l.qty, 0);
   const base = lines.reduce((n, l) => n + unit(l) * l.qty, 0);
   const saving = lines.reduce(
@@ -59,9 +59,22 @@ export function sum(lines: Line[], promo = false, shipping = 0) {
     0,
   );
   const code = promo ? Math.round(base * 5) / 100 : 0;
-  return { qty, base, saving, code, total: base - code + shipping };
+  return {
+    qty,
+    base,
+    saving,
+    code,
+    total: base - code + shipping - points / 10,
+  };
+}
+export function redeemable(lines: Line[], balance: number) {
+  return Math.min(
+    balance,
+    lines.reduce((n, l) => n + db[l.id].price * l.qty, 0),
+  );
 }
 export type Order = {
+  points?: number;
   number: number;
   date: string;
   lines: Line[];
@@ -86,6 +99,8 @@ export const examples: Order[] = ["bergamo", "sorrento", "lorenzo"].map(
   }),
 );
 type Data = {
+  balance: number;
+  usePoints: boolean;
   city: string;
   fav: string[];
   compare: string[];
@@ -110,6 +125,8 @@ export const useShop = create<Store>()(
   persist(
     (set, get) => ({
       city: "Минск",
+      balance: 580,
+      usePoints: false,
       fav: [],
       compare: [],
       saved: [],
@@ -157,7 +174,11 @@ export const useShop = create<Store>()(
           track("remove_from_cart", { id: cart[i].id });
           cart.splice(i, 1);
         } else cart[i] = { ...cart[i], qty };
-        set({ cart, promo: !!cart.length && get().promo });
+        set({
+          cart,
+          usePoints: !!cart.length && get().usePoints,
+          promo: !!cart.length && get().promo,
+        });
       },
     }),
     {

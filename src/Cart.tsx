@@ -25,6 +25,7 @@ import {
   lineKey,
   notify,
   sum,
+  redeemable,
   track,
   unit,
   useShop,
@@ -47,11 +48,10 @@ export function Lines({
       {lines.map((l, i) => {
         const p = db[l.id],
           pic =
-            l.id === "bergamo"
-              ? colorImages[l.color] || "balt"
-              : l.id === "sorrento"
-                ? "salt"
-                : p.images[0];
+            (l.id === "bergamo" &&
+              colorImages[l.color] &&
+              "cut-" + colorImages[l.color]) ||
+            p.cover;
         return (
           <article key={lineKey(l)} className="cartLine">
             <Link to={itemPath(l.id)}>
@@ -123,13 +123,20 @@ export function Totals({
   promo,
   shipping = 0,
   delivery = false,
+  points = 0,
 }: {
   lines: Line[];
   promo: boolean;
   shipping?: number;
   delivery?: boolean;
+  points?: number;
 }) {
-  const { qty, base, saving, code, total } = sum(lines, promo, shipping);
+  const { qty, base, saving, code, total } = sum(
+    lines,
+    promo,
+    shipping,
+    points,
+  );
   return (
     <>
       <h2>Итого</h2>
@@ -150,6 +157,12 @@ export function Totals({
             <dd>−{money(code)}</dd>
           </div>
         )}
+        {points > 0 && (
+          <div className="red">
+            <dt>Баллы</dt>
+            <dd>−{money(points / 10)}</dd>
+          </div>
+        )}
         {delivery && (
           <div>
             <dt>Доставка</dt>
@@ -165,8 +178,9 @@ export function Totals({
   );
 }
 export function Cart() {
-  const { cart, promo, update } = useShop(),
+  const { cart, promo, update, balance, user, usePoints } = useShop(),
     [error, set] = useState(false);
+  const availablePoints = user ? redeemable(cart, balance) : 0;
   useEffect(() => track("view_cart"), []);
   return (
     <>
@@ -185,7 +199,7 @@ export function Cart() {
               <button
                 onClick={() => {
                   cart.forEach((l) => track("remove_from_cart", { id: l.id }));
-                  update({ cart: [], promo: false });
+                  update({ cart: [], promo: false, usePoints: false });
                 }}
               >
                 <Trash2 />
@@ -200,7 +214,21 @@ export function Cart() {
           </div>
           <aside>
             <div className="panel totals">
-              <Totals lines={cart} promo={promo} />
+              <Totals
+                lines={cart}
+                promo={promo}
+                points={usePoints ? availablePoints : 0}
+              />
+              {availablePoints > 0 && (
+                <label className="radio">
+                  <input
+                    type="checkbox"
+                    checked={usePoints}
+                    onChange={(e) => update({ usePoints: e.target.checked })}
+                  />
+                  Списать баллы (−{money(availablePoints / 10)})
+                </label>
+              )}
               {promo ? (
                 <button
                   className="more"
@@ -261,9 +289,10 @@ export function Cart() {
     </>
   );
 }
-export const profile = { name: "", phone: "", address: "", city: "" };
+export const profile = { name: "", phone: "", address: "", birth: "" };
 const blank = () => ({
-  name: profile.name,
+  name: profile.name || (useShop.getState().user === "Влад" ? "Влад" : ""),
+  birth: profile.birth,
   phone: profile.phone,
   address: profile.address,
   city: useShop.getState().city,
@@ -279,7 +308,7 @@ export function clearDraft() {
 export function Checkout() {
   const nav = useNavigate(),
     loc = useLocation(),
-    { cart, promo, update, orders } = useShop();
+    { cart, promo, update, orders, balance, user, usePoints } = useShop();
   const [data, set] = useState(() => ({
     ...(draft || blank()),
     pay: String(loc.state?.pay || draft?.pay || useShop.getState().pay),
@@ -287,7 +316,8 @@ export function Checkout() {
   const [errors, validate] = useState<Record<string, string>>({});
   const ship = data.method === "Доставка",
     shipping = ship ? (data.city === "Минск" ? 29 : 49) : 0;
-  const { total } = sum(cart, promo, shipping);
+  const points = user && usePoints ? redeemable(cart, balance) : 0;
+  const { total } = sum(cart, promo, shipping, points);
   useEffect(() => track("begin_checkout"), []);
   function field(k: keyof typeof data, value: string) {
     const next = { ...data, [k]: value };
@@ -322,11 +352,14 @@ export function Checkout() {
       method: ship ? data.method : "Самовывоз · " + data.point,
       shipping,
       lines: cart,
+      points,
       promo,
       status: "В обработке",
     };
     update({
       orders: [order, ...orders],
+      balance: balance - points,
+      usePoints: false,
       cart: [],
       promo: false,
       city: data.city,
@@ -396,6 +429,12 @@ export function Checkout() {
             <div className="two">
               {input("name", "Имя", "Влад")}
               {input("phone", "Телефон", "+375 29 000-00-00")}
+              {data.birth && (
+                <small>
+                  Дата рождения из профиля —{" "}
+                  {data.birth.split("-").reverse().join(".")}
+                </small>
+              )}
             </div>
           </section>
           <section className="panel">
@@ -463,7 +502,13 @@ export function Checkout() {
         </div>
         <aside>
           <div className="panel totals">
-            <Totals lines={cart} promo={promo} shipping={shipping} delivery />
+            <Totals
+              lines={cart}
+              promo={promo}
+              shipping={shipping}
+              points={points}
+              delivery
+            />
             <button className="primary">
               Подтвердить заказ
               <ChevronRight />
@@ -487,7 +532,9 @@ export function Success() {
       <h1>Заказ № {number} оформлен</h1>
       <p>
         {order.method} · {order.city} ·{" "}
-        {money(sum(order.lines, order.promo, order.shipping).total)}
+        {money(
+          sum(order.lines, order.promo, order.shipping, order.points).total,
+        )}
       </p>
       <p>
         Заказ сохранён в этом браузере. Магазин его не получит, списаний не

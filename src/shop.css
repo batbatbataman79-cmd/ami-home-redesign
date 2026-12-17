@@ -120,27 +120,16 @@ h1 small {
 .views {
   gap: 0.25em;
 }
-.views button,
-.pagination button {
+.views button {
   border-radius: 8px;
   min-width: 2.55em;
   height: 2.4em;
   display: inline-grid;
   place-items: center;
 }
-.views button[aria-pressed="true"],
-.pagination button[aria-current] {
+.views button[aria-pressed="true"] {
   background: var(--red);
   color: white;
-}
-.pagination {
-  display: flex;
-  gap: 0.6em;
-  margin-top: 1.2em;
-  flex-wrap: wrap;
-}
-.pagination button {
-  border: 1px solid var(--line);
 }
 .chips {
   gap: 0.55em;
@@ -197,7 +186,7 @@ h1 small {
   position: relative;
 }
 .photo {
-  aspect-ratio: 2.05;
+  aspect-ratio: 1.26;
   overflow: hidden;
   border-radius: calc(var(--r) - 1px);
   background: #f7f6f5;
@@ -207,9 +196,9 @@ h1 small {
   height: 100%;
   display: block;
 }
-.photo.object img {
+.photo img {
   object-fit: contain;
-  mix-blend-mode: multiply;
+  padding: 2.45em 5% 0.85em;
 }
 .labels,
 .actions {
@@ -317,12 +306,6 @@ h1 small {
 .shelf .row {
   margin-bottom: 1vw;
 }
-.compact .photo {
-  aspect-ratio: 2.55;
-}
-.compact .photo.object img {
-  padding: 0.25em;
-}
 .compact .pbody {
   padding: 0.3em 1em 0.65em;
 }
@@ -349,9 +332,7 @@ h1 small {
 .second + .primary {
   margin-bottom: 1em;
 }
-.favorite .photo {
-  aspect-ratio: 2.45;
-}
+
 .favorite .pbody {
   padding: 0.8em 1.2em 1em;
 }
@@ -401,17 +382,6 @@ h1 small {
 .versus {
   padding: 0.45em;
   margin-left: 0.6em;
-}
-.versus .photo {
-  aspect-ratio: 2.2;
-}
-.versus .photo img {
-  object-fit: contain;
-  object-position: bottom;
-  mix-blend-mode: multiply;
-}
-.versus .photo > a {
-  padding-top: 2.5em;
 }
 .versus .labels {
   right: 0.55em;
@@ -690,6 +660,7 @@ dl dd {
   border-top: 1px solid var(--line);
 }
 .cartLine img {
+  object-fit: contain;
   aspect-ratio: 1.86;
   border-radius: 10px;
 }
@@ -734,9 +705,7 @@ dl dd {
 .cartLayout .compare {
   display: none;
 }
-.cartLayout .photo {
-  aspect-ratio: 2;
-}
+
 .cartLayout .compact .buy {
   padding: 0.4em;
 }
@@ -847,7 +816,7 @@ dl dd {
   background: var(--gray);
 }
 .roomCard img {
-  aspect-ratio: 1.84;
+  aspect-ratio: 1.5;
   border-radius: var(--r);
 }
 .roomCard .badge,
@@ -1026,10 +995,7 @@ dl dd {
 .settings .outline {
   margin-left: 0.5em;
 }
-.info {
-  max-width: 1160px;
-  margin: auto;
-}
+
 .info > * {
   margin-bottom: var(--gap);
 }
@@ -1109,21 +1075,7 @@ dl dd {
 .toolsRow [role="switch"]:checked:before {
   transform: translateX(1.32em);
 }
-.product:is(
-    [data-product="bergamo"],
-    [data-product="sorrento"],
-    [data-product="verona"],
-    [data-product="milan"],
-    [data-product="livorno"],
-    [data-product="riminic"]
-  )
-  .photo
-  img {
-  object-fit: contain;
-}
-.product[data-product="nicoletti"] .photo img {
-  object-position: 88% center;
-}
+
 @media (min-width: 901px) {
   .details hr {
     margin: 0.85em 0;
@@ -1179,4 +1131,40 @@ dl dd {
   .favorite .pbody {
     padding: 0.52em 1.1em 0.82em;
   }
+}
+
+.loadMore {
+  width: 100%;
+  margin-top: 1.3em;
+  min-height: 54px;
+}
+.accountReturn {
+  margin-bottom: 1em;
+}
+.settings select {
+  display: block;
+  width: 100%;
+  margin-top: 0.4em;
+}
+.bonusProducts {
+  margin-top: var(--gap);
+}
+.bonusProducts h2 {
+  margin-bottom: 0.75em;
+}
+.bonusProducts .grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+.bonusProducts .product {
+  flex: 1;
+}
+.history img,
+.lastOrder img[src*="cut-"],
+.zoom img[src*="cut-"] {
+  object-fit: contain;
+}
+.zoom img[src*="cut-"] {
+  padding: 8%;
 }

@@ -217,7 +217,7 @@ export function Add({ l, full = false }: { l: Line; full?: boolean }) {
 }
 export function Badge({ p }: { p: Product }) {
   return p.hit || p.old || p.fresh ? (
-    <span className={"badge " + (p.fresh && !p.old ? "yellow" : "")}>
+    <span className={"badge " + (p.fresh && !p.hit && !p.old ? "yellow" : "")}>
       {p.old && p.id !== "bergamo"
         ? "−" + Math.round(100 - (p.price * 100) / p.old) + "%"
         : p.hit
@@ -257,42 +257,15 @@ export function Card({
     to = itemPath(id),
     compact = mode === "compact",
     compare = mode === "versus";
-  const photo = compare
-    ? (
-        { bergamo: "bplain", sorrento: "splain", verona: "vplain" } as Record<
-          string,
-          string
-        >
-      )[id]
-    : undefined;
   return (
     <article className={"product " + mode} data-product={id}>
-      <div
-        className={
-          "photo " +
-          (p.images.length === 1 &&
-          ![
-            "napoli",
-            "rimini",
-            "milano",
-            "flora",
-            "lazio",
-            "milan",
-            "livorno",
-            "riminic",
-            "lorenzo",
-            "nicoletti",
-          ].includes(id)
-            ? "object"
-            : "")
-        }
-      >
+      <div className="photo">
         <Link to={to} onClick={() => track("select_item", { id })}>
           <img
             loading="lazy"
             decoding="async"
             fetchPriority={compact ? "low" : "auto"}
-            src={img(photo || p.images[0])}
+            src={img(p.cover)}
             alt={p.name}
           />
         </Link>

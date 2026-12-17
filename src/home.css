@@ -65,9 +65,10 @@ header {
   gap: 2.3vw;
 }
 .brand {
+  justify-items: start;
   width: 7.6%;
   display: grid;
-  place-items: center;
+  align-items: center;
 }
 .brand img {
   width: 70%;
@@ -90,7 +91,7 @@ header {
   width: 9.6%;
   margin-right: 0.25vw;
   justify-items: start;
-  padding-left: 1vw;
+  padding-left: 0;
 }
 .homeHeader .brand img {
   width: 75%;
@@ -343,16 +344,14 @@ header {
   gap: 1em;
 }
 .megaPics a {
-  background: #f7f6f6;
-  padding: 0.9em;
+  padding: 0.4em;
   text-align: center;
   border-radius: var(--r);
   font-weight: 800;
 }
 .megaPics img {
-  height: 6.5vw;
+  height: min(9vw, 168px);
   object-fit: contain;
-  mix-blend-mode: multiply;
   margin-bottom: 0.6em;
 }
 .megaPics svg {
@@ -663,11 +662,11 @@ header {
 }
 .homeRooms {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 1vw;
 }
 .homeRooms a {
-  aspect-ratio: 1;
+  aspect-ratio: 1.36;
   display: grid;
   align-items: end;
   justify-items: center;
@@ -733,7 +732,7 @@ header {
   font-size: 1.1em;
 }
 .promos h2 {
-  font-size: 1.83em;
+  font-size: 1.58em;
 }
 .new.banner {
   min-height: 22vw;
@@ -932,9 +931,7 @@ footer small {
 .mega aside button svg:last-child {
   flex-shrink: 0;
 }
-.megaPics img {
-  height: min(7vw, 135px);
-}
+
 .megaLinks h3 {
   margin-bottom: 1em;
 }
@@ -945,21 +942,34 @@ footer small {
   align-content: space-between;
 }
 .promos .banner > img {
-  width: 48%;
-  mask-image: linear-gradient(to right, transparent, #000 25%);
+  width: 53%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, #000 14%);
+  right: 0;
 }
-.promos .banner:first-child > img {
-  top: auto;
-  height: 73%;
+.promos .banner {
+  aspect-ratio: 2.86;
+  padding: 1.1vw 1.55vw;
 }
-.promos .banner:nth-child(2) > img {
-  width: 45%;
-  height: 78%;
-  top: auto;
+.promos h2,
+.promos .banner p {
+  max-width: 49%;
 }
-.promos h2 {
-  max-width: 100%;
+.promos .banner p {
+  margin: 0.55em 0;
+  font-size: 1em;
 }
+.promos .banner span {
+  margin-top: 0.25em;
+}
+.questions .row {
+  margin-bottom: 0.35em;
+}
+.questions p {
+  margin: 0 0 1.1em;
+}
+
 @media (min-width: 1251px) {
   .mainbar .mega aside button,
   .mainbar .mega aside a {

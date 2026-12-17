@@ -86,15 +86,20 @@ function Shop() {
         >
           <Routes>
             <Route path="/" element={<Home />} />
-            {["/catalog/:cat?", "/search", "/offers", "/new", "/sale"].map(
-              (path) => (
-                <Route
-                  key={path}
-                  path={path}
-                  element={<Catalog key={loc.pathname} />}
-                />
-              ),
-            )}
+            {[
+              "/catalog/:cat?",
+              "/search",
+              "/offers",
+              "/new",
+              "/sale",
+              "/hits",
+            ].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<Catalog key={loc.pathname} />}
+              />
+            ))}
             <Route
               path="/product/:id"
               element={<ProductPage key={loc.pathname} />}

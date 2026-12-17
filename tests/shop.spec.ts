@@ -118,7 +118,7 @@ test("Интерьер и комплект", async ({ page: p }) => {
   await expect(p.locator(".tools a").last()).toHaveText("Корзина");
   await p.getByText(/Добавить доступные/).click();
   await cart(p);
-  await expect(p.locator(".cartLine")).toHaveCount(5);
+  await expect(p.locator(".cartLine")).toHaveCount(4);
 });
 test("Вход и история", async ({ page: p }) => {
   await p.getByText("Войти", { exact: true }).click();
@@ -244,4 +244,72 @@ test("Все модели, категории, интерьеры и внутр�
     }
   }
   console.log("Проверено URL", urls.size);
+});
+
+test("Хиты, комнаты, вопросы и загрузка следующей группы", async ({
+  page: p,
+}) => {
+  await expect(p.locator(".hits .product")).toHaveCount(8);
+  await expect(p.locator(".homeRooms a")).toHaveCount(4);
+  await p.locator(".questions summary").nth(1).press("Enter");
+  await expect(p.locator(".questions details[open]")).toHaveCount(1);
+  await expect(p.locator(".questions details").nth(1)).toHaveAttribute(
+    "open",
+    "",
+  );
+  await p.getByText("Смотреть все хиты продаж").click();
+  await p.locator(".loadMore").click();
+  await expect(p.locator("main .product")).toHaveCount(
+    products.filter((p) => p.hit).length,
+  );
+  await p.goto("./#/catalog");
+  await p.locator(".loadMore").click();
+  await expect(p.locator("main .product")).toHaveCount(18);
+  await p.locator("main .product h3 a").last().click();
+  await p.goBack();
+  await expect(p.locator("main .product")).toHaveCount(18);
+});
+test("Личные данные, возврат из списков и списание баллов", async ({
+  page: p,
+}) => {
+  await p.goto("./#/login");
+  await p.getByText("Войти в демо-кабинет").click();
+  for (const section of ["Избранное", "Сравнение"]) {
+    await p.locator(".profile nav").getByText(section).click();
+    await p.locator(".accountReturn").click();
+  }
+  await p.locator(".profile nav").getByText("Личные данные").click();
+  const form = p.locator(".settings");
+  await form.getByLabel("Имя").fill("Анна");
+  await form.getByLabel("Телефон").fill("+375 29 000-00-00");
+  await form.getByLabel("Дата рождения").fill("1995-05-01");
+  await form.getByLabel("Город").selectOption("Брест");
+  await form.getByLabel("Адрес доставки").fill("улица Примерная, 1");
+  await form.getByText("Сохранить").click();
+  await p.locator(".profile nav").getByText("Бонусы и скидки").click();
+  await p.locator(".bonusProducts .buy").first().click();
+  await cart(p);
+  await p.getByLabel(/Списать баллы/).check();
+  await expect(p.locator(".total dd")).toContainText("891");
+  await p.getByText("Оформить заказ", { exact: true }).click();
+  await expect(p.locator("#name")).toHaveValue("Анна");
+  await expect(p.locator("#phone")).toHaveValue("+375 29 000-00-00");
+  await expect(p.locator("#address")).toHaveValue("улица Примерная, 1");
+  await expect(p.locator(".checkout")).toContainText("01.05.1995");
+  await expect(p.locator(".total dd")).toContainText("940");
+  await p.getByText("Подтвердить заказ", { exact: true }).click();
+  await expect(p.locator("main")).toContainText("940");
+  await p.goto("./#/account/bonus");
+  await expect(p.locator(".settings")).toContainText("0 баллов");
+  expect(await p.evaluate(() => JSON.stringify(localStorage))).not.toMatch(
+    /Примерная|1995-05|000-00-00|Анна/,
+  );
+});
+
+test("Кухня — круглый стол и четыре стула", async ({ page: p }) => {
+  await p.locator(".homeRooms").getByText("Кухня").click();
+  await p.getByText(/Добавить доступные/).click();
+  await cart(p);
+  await expect(p.locator(".cartLine")).toHaveCount(2);
+  await expect(p.locator(".total dd")).toHaveText(/1\s?370/);
 });

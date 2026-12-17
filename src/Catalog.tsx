@@ -16,6 +16,8 @@ import {
   categories,
   categoryPath,
   count,
+  hits,
+  db,
   palette,
   products,
   search,
@@ -27,6 +29,7 @@ import { Categories } from "./Home";
 import { track } from "./store";
 const names: Record<string, string> = {
   "/offers": "Акции и спецпредложения",
+  "/hits": "Хиты продаж",
   "/sale": "Распродажа",
   "/new": "Новинки",
   "/catalog": "Каталог товаров",
@@ -49,7 +52,13 @@ export function Catalog() {
   const q = params.get("q") || "",
     label = categories.find(([k]) => k === cat)?.[1],
     title = label || names[pathname] || "Каталог товаров";
-  const ps = (pathname === "/search" ? search(q) : products).filter(
+  const ps = (
+    pathname === "/search"
+      ? search(q)
+      : pathname === "/hits"
+        ? hits.map((id) => db[id])
+        : products
+  ).filter(
     (p) =>
       (!cat || p.cat === cat) &&
       (pathname === "/new"
@@ -98,10 +107,8 @@ export function Catalog() {
   const active = [...params].filter(
     ([k]) => !["q", "sort", "view", "page"].includes(k),
   );
-  const page = Math.max(
-    1,
-    Math.min(Number(params.get("page")) || 1, Math.ceil(result.length / 8)),
-  );
+  const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
+  const shown = 8 + (page - 1) * 10;
   function update(k: string, v: string, multi = false) {
     const next = new URLSearchParams(params);
     next.delete("page");
@@ -273,32 +280,29 @@ export function Catalog() {
           {result.length ? (
             <>
               <h2 className="sr">Товары</h2>
-              <div
-                className={"grid enter " + (list ? "list" : "")}
-                key={params.toString()}
-              >
-                {result.slice((page - 1) * 8, page * 8).map((p) => (
+              <div className={"grid enter " + (list ? "list" : "")}>
+                {result.slice(0, shown).map((p) => (
                   <Card key={p.id} id={p.id} />
                 ))}
               </div>
-              {result.length > 8 && (
-                <nav aria-label="Страницы" className="pagination">
-                  {Array.from(
-                    { length: Math.ceil(result.length / 8) },
-                    (_, i) => (
-                      <button
-                        aria-current={page === i + 1 ? "page" : undefined}
-                        key={i}
-                        onClick={() => {
-                          update("page", String(i + 1));
-                          window.scrollTo(0, 0);
-                        }}
-                      >
-                        {i + 1}
-                      </button>
-                    ),
-                  )}
-                </nav>
+              {result.length > shown && (
+                <button
+                  className="outline loadMore"
+                  onClick={() => {
+                    update("page", String(page + 1));
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLAnchorElement>(
+                          ".grid .product:nth-child(" +
+                            (shown + 1) +
+                            ") .photo a",
+                        )
+                        ?.focus({ preventScroll: true }),
+                    );
+                  }}
+                >
+                  Показать ещё {count(Math.min(10, result.length - shown))}
+                </button>
               )}
             </>
           ) : (

@@ -111,8 +111,8 @@ function Mega({ close }: { close: () => void }) {
   ] as const;
   const pics =
     index === 0
-      ? ["type0", "type1", "type2", "type3", "type4"]
-      : ps.slice(0, 5).map((p) => p.images[0]);
+      ? ["type0", "type1", "type2", "type3", "type4"].map((id) => "cut-" + id)
+      : ps.slice(0, 5).map((p) => p.cover);
   return (
     <>
       <div className="shade" onClick={close} />
@@ -371,7 +371,7 @@ function SearchBox({ close }: { close: () => void }) {
                     track("search", { results: search(q).length });
                   }}
                 >
-                  <img src={img(p.images[0])} alt="" />
+                  <img src={img(p.cover)} alt="" />
                   {p.name}
                   <b>{money(p.price)}</b>
                 </Link>

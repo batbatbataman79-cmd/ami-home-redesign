@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Armchair,
-  Baby,
   BedDouble,
   ChevronDown,
   ChevronLeft,
@@ -14,14 +13,21 @@ import {
   MapPin,
   Package,
   Percent,
-  Shirt,
   Snowflake,
   Sofa,
   Star,
   Users,
 } from "lucide-react";
-import { categories, categoryPath, img, rooms, itemPath, db } from "./data";
-import { Benefits, More, Shelf } from "./ui";
+import {
+  categories,
+  categoryPath,
+  img,
+  rooms,
+  itemPath,
+  hits,
+  db,
+} from "./data";
+import { Benefits, More, Card } from "./ui";
 import { City } from "./Header";
 import { useShop } from "./store";
 export const faq = [
@@ -58,7 +64,7 @@ export function FAQ({ all = false }: { all?: boolean }) {
   return (
     <div className="faq">
       {faq.slice(0, all ? undefined : 5).map(([q, a], i) => (
-        <details key={q} open={i === 0}>
+        <details name="shop-faq" key={q} open={i === 0}>
           <summary>
             {q}
             <ChevronDown />
@@ -90,7 +96,7 @@ export function Categories({
               loading="lazy"
               decoding="async"
               fetchPriority="low"
-              src={img(pic)}
+              src={img("cut-" + pic)}
               alt=""
             />
             <span>{t}</span>
@@ -237,34 +243,32 @@ export function Home() {
         </div>
         <Categories home />
       </section>
-      <Shelf
-        title="Хиты продаж"
-        ids={[
-          "atlanta",
-          "monaco",
-          "relax",
-          "scandi",
-          "bergamo",
-          "sorrento",
-          "verona",
-          "lorenzo",
-        ]}
-      />
+      <section>
+        <div className="row">
+          <h2>Хиты продаж</h2>
+          <More to="/hits">Смотреть все хиты продаж</More>
+        </div>
+        <div className="grid hits">
+          {hits.slice(0, 8).map((id) => (
+            <Card key={id} id={id} mode="compact" />
+          ))}
+        </div>
+      </section>
       <section>
         <div className="row">
           <h2>Мебель по комнатам</h2>
           <More to="/rooms">Все решения</More>
         </div>
         <div className="homeRooms">
-          {[0, 1, 3, 2, 4, 5].map((r, i) => {
-            const Icon = [Sofa, BedDouble, Baby, CookingPot, Shirt, Laptop][i];
+          {[0, 1, 2, 5].map((r, i) => {
+            const Icon = [Sofa, BedDouble, CookingPot, Laptop][i];
             return (
-              <Link key={r} to={"/rooms?room=" + rooms[r].id}>
+              <Link key={r} to={"/rooms/" + rooms[r].id}>
                 <img
                   loading="lazy"
                   decoding="async"
                   fetchPriority="low"
-                  src={img("room" + i)}
+                  src={img(rooms[r].photo)}
                   alt=""
                 />
                 <span>
@@ -279,25 +283,23 @@ export function Home() {
       </section>
       <div className="two promos">
         <Link to="/rooms" className="banner warm">
-          <img src={img("green")} alt="" loading="lazy" decoding="async" />
+          <img
+            src={img("promo-green")}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
           <h2>Готовые интерьерные решения</h2>
-          <p>
-            Подборки мебели для обустройства
-            <br />
-            всего пространства
-          </p>
+          <p>Подборки мебели для каждой комнаты</p>
           <span className="pill">
             Смотреть решения
             <ChevronRight />
           </span>
         </Link>
         <Link to="/offers" className="banner pink">
-          <img src={img("deal")} alt="" loading="lazy" decoding="async" />
+          <img src={img("promo-deal")} alt="" loading="lazy" decoding="async" />
           <h2>Акции и спецпредложения</h2>
-          <p>
-            Выгодные цены на мебель
-            <br />и товары для дома
-          </p>
+          <p>Выгодные цены на мебель и декор</p>
           <span className="primary">
             Смотреть акции
             <ChevronRight />
@@ -423,27 +425,14 @@ export function Home() {
           <Benefits />
         </section>
       </div>
-      <div className="two questions">
-        <Link className="banner" to="/faq">
-          <img loading="lazy" src={img("faq")} alt="" />
-          <b className="red">FAQ</b>
-          <h2>
-            Часто задаваемые
-            <br />
-            вопросы
-          </h2>
-          <p>
-            Ответы на популярные вопросы
-            <br />о заказе, доставке, оплате
-            <br />и гарантии.
-          </p>
-          <span className="outline">
-            Все вопросы
-            <ChevronRight />
-          </span>
-        </Link>
+      <section className="questions">
+        <div className="row">
+          <h2>Частые вопросы</h2>
+          <More to="/faq">Все вопросы</More>
+        </div>
+        <p>Ответы на популярные вопросы</p>
         <FAQ />
-      </div>
+      </section>
     </div>
   );
 }

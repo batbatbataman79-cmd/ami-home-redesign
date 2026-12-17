@@ -18,8 +18,11 @@ import { Card, Crumbs, Empty, Fav, Popup } from "./ui";
 import { line, useShop } from "./store";
 import { Missing } from "./Catalog";
 type Room = (typeof rooms)[number];
+function quantity(r: Room, id: string) {
+  return r.quantities.get(id) ?? 1;
+}
 function total(r: Room) {
-  return r.ids.reduce((s, id) => s + db[id].price, 0);
+  return r.ids.reduce((s, id) => s + db[id].price * quantity(r, id), 0);
 }
 export function RoomCard({ r }: { r: Room }) {
   const Icon = [Sofa, BedDouble, CookingPot, Baby, Shirt, Laptop, Utensils][
@@ -201,10 +204,17 @@ export function RoomDetail() {
           <h2>{money(total(r))}</h2>
           <button
             className="primary"
-            onClick={() => useShop.getState().add(...items.map((p) => line(p)))}
+            onClick={() =>
+              useShop
+                .getState()
+                .add(
+                  ...items.map((p) => ({ ...line(p), qty: quantity(r, p.id) })),
+                )
+            }
           >
-            Добавить доступные ({items.length}) за{" "}
-            {money(items.reduce((s, p) => s + p.price, 0))}
+            Добавить доступные (
+            {items.reduce((n, p) => n + quantity(r, p.id), 0)}) за{" "}
+            {money(items.reduce((s, p) => s + p.price * quantity(r, p.id), 0))}
           </button>
         </div>
       </div>
@@ -212,7 +222,11 @@ export function RoomDetail() {
         <h2>Товары в интерьере</h2>
         <div className="grid">
           {r.ids.map((id) => (
-            <Card key={id} id={id} />
+            <Card key={id} id={id}>
+              {quantity(r, id) > 1 && (
+                <span className="badge">В комплекте {quantity(r, id)} шт.</span>
+              )}
+            </Card>
           ))}
         </div>
       </section>

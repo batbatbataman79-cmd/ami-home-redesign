@@ -40,6 +40,7 @@ export function Favorites() {
   return (
     <>
       <Crumbs name={title} />
+      <AccountReturn />
       <div className="row">
         <h1>
           {title} <small>{count(ids.length)}</small>
@@ -216,6 +217,7 @@ export function Comparison() {
   return (
     <>
       <Crumbs name="Сравнение товаров" />
+      <AccountReturn />
       <div className="row">
         <h1>
           Сравнение товаров <small>{count(ids.length)}</small>
@@ -345,4 +347,13 @@ export function Comparison() {
       )}
     </>
   );
+}
+
+function AccountReturn() {
+  const user = useShop((s) => s.user);
+  return user ? (
+    <Link className="more accountReturn" to="/account">
+      ← В личный кабинет
+    </Link>
+  ) : null;
 }

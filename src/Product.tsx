@@ -57,7 +57,21 @@ export function ProductPage() {
     ? [variant]
     : id === "bergamo"
       ? ["bergamo", "balt", "detail", "arm", "open", "bplain"]
-      : p.images;
+      : p.images.length === 1
+        ? [
+            p.cover,
+            ...([
+              "milan",
+              "livorno",
+              "riminic",
+              "lorenzo",
+              "nicoletti",
+              "lazio",
+            ].includes(id)
+              ? p.images
+              : []),
+          ]
+        : p.images;
   const src = img(photos[pic] || photos[0]);
   const specs = [
     ["Ширина", p.w + " см"],

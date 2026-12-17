@@ -27,9 +27,7 @@
   position: sticky;
   bottom: 0;
 }
-.compact .photo.object img {
-  padding: 0.35em 0 0;
-}
+
 .home .compact .price strong {
   font-size: 1.35em;
 }
@@ -425,18 +423,6 @@
   .finance .features {
     display: none;
   }
-  .promos h2 {
-    font-size: 1.45em;
-  }
-  .promos .banner p {
-    font-size: 0.95em;
-    max-width: 64%;
-  }
-  .promos .banner img {
-    width: 48%;
-    object-position: center bottom;
-    mask-image: linear-gradient(to right, transparent, #000 42%);
-  }
   .new.banner {
     font-size: 1.12em;
   }
@@ -734,7 +720,7 @@
     gap: 0.45em;
   }
   .megaPics img {
-    height: 65px;
+    height: 96px;
   }
   .home {
     margin-top: 12px;
@@ -1113,15 +1099,13 @@
   .favorite .photo,
   .compact .photo,
   .cartLayout .photo {
-    aspect-ratio: 1.25;
+    aspect-ratio: 1.04;
   }
   .photo img {
     object-fit: contain;
-    object-position: 50% 70%;
+    padding: 36px 5% 10px;
   }
-  .photo.object img {
-    padding: 14px 0 0;
-  }
+
   .product .circle {
     width: 31px;
     height: 31px;
@@ -1338,9 +1322,7 @@
     margin-left: 5px;
     padding: 0;
   }
-  .versus .photo {
-    aspect-ratio: 1.38;
-  }
+
   .versus .labels {
     z-index: 2;
     right: auto;
@@ -1657,20 +1639,6 @@
     left: 11em;
     top: 1.36em;
   }
-  .promos .banner > img {
-    opacity: 0.83;
-    mask-image: linear-gradient(to right, transparent, #000 55%);
-  }
-  .promos h2 {
-    max-width: 80%;
-    font-size: 18px;
-  }
-  .promos .banner:first-child > img {
-    height: 62%;
-  }
-  .promos .banner:nth-child(2) > img {
-    height: 68%;
-  }
   .offerPrice b {
     letter-spacing: -0.05em;
   }
@@ -1717,5 +1685,90 @@
   }
   .labels input[type="checkbox"] {
     margin: 3px 4px;
+  }
+}
+
+@media (min-width: 701px) {
+  .homeRooms {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .homeRooms a {
+    aspect-ratio: 1.36;
+  }
+  .hits.grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .promos .banner h2 {
+    font-size: clamp(17px, 1.9vw, 22px);
+  }
+  .promos .banner p {
+    font-size: 13px;
+  }
+  .bonusProducts .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .promos.two {
+    grid-template-columns: 1fr;
+  }
+  .promos .banner {
+    padding: 14px 16px;
+  }
+  .homeRooms span {
+    font-size: 12px;
+    padding: 0.5em 0.7em;
+  }
+}
+@media (max-width: 700px) {
+  .promos .banner h2,
+  .promos .banner p {
+    max-width: 49%;
+  }
+  .promos .banner .pill,
+  .promos .banner .primary {
+    padding-inline: 10px;
+  }
+  .homeRooms a {
+    aspect-ratio: 1.1;
+  }
+  .bonusProducts .compact .pbody {
+    padding: 8px;
+  }
+  .bonusProducts .grid > div {
+    font-size: 12px;
+  }
+  .settings:has(.bonusProducts) {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .promos .banner {
+    padding: 10px;
+    aspect-ratio: 2.75;
+  }
+  .promos .banner h2 {
+    font-size: clamp(14px, 4.1vw, 18px);
+    margin-bottom: 8px;
+  }
+  .promos .banner p {
+    display: none;
+  }
+  .promos .banner .pill,
+  .promos .banner .primary {
+    padding-inline: 8px;
+    font-size: clamp(10px, 2.9vw, 13px);
+  }
+}
+@media (min-width: 901px) and (max-width: 1160px) {
+  .promos .banner h2 {
+    font-size: 1.32em;
+  }
+  .promos .banner span {
+    font-size: 12px;
+    min-height: 36px;
   }
 }

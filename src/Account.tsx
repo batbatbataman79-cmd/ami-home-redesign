@@ -13,9 +13,9 @@ import {
   Scale,
   User,
 } from "lucide-react";
-import { db, img, money, payment } from "./data";
+import { db, cities, count, hits, img, money, payment } from "./data";
 import { notify, orderList, sum, useShop, type Order } from "./store";
-import { Crumbs, Empty } from "./ui";
+import { Card, Crumbs, Empty } from "./ui";
 import { Lines, Totals, profile, clearDraft } from "./Cart";
 import { Missing } from "./Catalog";
 const menu: [string, string, typeof User][] = [
@@ -45,6 +45,8 @@ export function Login({ register = false }: { register?: boolean }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (register && !name.trim()) return;
+          profile.address = profile.birth = profile.phone = "";
+          clearDraft();
           profile.name = register ? name.trim() : "Влад";
           useShop.setState({ user: profile.name, demo: !register });
           nav("/account", { replace: true });
@@ -94,12 +96,12 @@ function History({ orders }: { orders: Order[] }) {
           <span>{o.date}</span>
           <span>
             <img
-              src={img(db[o.lines[0].id].images[0])}
+              src={img(db[o.lines[0].id].cover)}
               alt={db[o.lines[0].id].model}
             />
             {o.lines.length > 1 && " +" + (o.lines.length - 1)}
           </span>
-          <b>{money(sum(o.lines, o.promo, o.shipping).total)}</b>
+          <b>{money(sum(o.lines, o.promo, o.shipping, o.points).total)}</b>
           <span className="status" data-status={o.status}>
             {o.status}
           </span>
@@ -111,24 +113,46 @@ function History({ orders }: { orders: Order[] }) {
     <Empty title="У вас пока нет заказов" />
   );
 }
+const pointsLabel = (n: number) => count(n, ["балл", "балла", "баллов"]);
 function Settings({ section }: { section: string }) {
-  const { user, update, pay, notifications } = useShop();
+  const { user, update, pay, notifications, balance, city } = useShop();
   const [name, set] = useState(profile.name || user),
-    [address, save] = useState(profile.address);
+    [address, save] = useState(profile.address),
+    [phone, setPhone] = useState(profile.phone),
+    [birth, setBirth] = useState(profile.birth),
+    [town, setTown] = useState(city);
   if (section === "bonus")
     return (
-      <div className="banner warm">
-        <img src={img("bonus")} alt="" />
-        <h2>580 баллов</h2>
-        <p>
-          Демонстрационный баланс.
-          <br />
-          Для скидки 5% введите AMI5 в корзине.
-        </p>
-        <Link className="outline" to="/sale">
-          Скидки
-        </Link>
-      </div>
+      <>
+        <div className="banner warm">
+          <img src={img("bonus")} alt="" />
+          <h2>{pointsLabel(balance)}</h2>
+          <p>
+            10 баллов = 1 BYN. В корзине можно оплатить баллами до 10% базовой
+            цены товаров.
+            <br />
+            Для скидки 5% введите AMI5 в корзине.
+          </p>
+          <Link className="outline" to="/sale">
+            Скидки
+          </Link>
+        </div>
+        {balance > 0 && (
+          <section className="bonusProducts">
+            <h2>На что потратить баллы</h2>
+            <div className="grid">
+              {hits.slice(0, 4).map((id) => (
+                <div key={id}>
+                  <Card id={id} mode="compact" />
+                  <b className="red">
+                    Экономия {money(Math.min(balance, db[id].price) / 10)}
+                  </b>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </>
     );
   if (section === "notifications")
     return (
@@ -168,8 +192,11 @@ function Settings({ section }: { section: string }) {
         e.preventDefault();
         if (personal) {
           profile.name = name.trim();
-          update({ user: profile.name });
-        } else profile.address = address.trim();
+          profile.phone = phone.trim();
+          profile.birth = birth;
+        }
+        profile.address = address.trim();
+        update({ city: town, ...(personal ? { user: profile.name } : {}) });
         clearDraft();
         notify("Изменения сохранены");
       }}
@@ -177,18 +204,71 @@ function Settings({ section }: { section: string }) {
       <p>
         Только вымышленные данные. Значения действуют до перезагрузки страницы.
       </p>
+      {personal && (
+        <>
+          <label>
+            Имя
+            <input
+              autoComplete="off"
+              value={name}
+              onChange={(e) => set(e.target.value)}
+              required
+              maxLength={24}
+              pattern="[\p{L}][\p{L} '\-]+"
+              title="Укажите имя из двух и более букв"
+            />
+          </label>
+          <label>
+            Телефон
+            <input
+              autoComplete="off"
+              type="tel"
+              value={phone}
+              placeholder="+375 29 000-00-00"
+              onChange={(e) => setPhone(e.target.value)}
+              maxLength={24}
+              onInput={(e) =>
+                e.currentTarget.setCustomValidity(
+                  !e.currentTarget.value ||
+                    /^(375|80)\d{9}$/.test(
+                      e.currentTarget.value.replace(/\D/g, ""),
+                    )
+                    ? ""
+                    : "Пример номера +375 29 000-00-00",
+                )
+              }
+            />
+          </label>
+          <label>
+            Дата рождения
+            <input
+              type="date"
+              autoComplete="off"
+              value={birth}
+              max={new Date().toLocaleDateString("sv-SE")}
+              onChange={(e) => setBirth(e.target.value)}
+            />
+          </label>
+        </>
+      )}
       <label>
-        {personal ? "Имя" : "Основной адрес доставки"}
+        Город
+        <select value={town} onChange={(e) => setTown(e.target.value)}>
+          {cities.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {personal ? "Адрес доставки" : "Основной адрес доставки"}
         <input
           autoComplete="off"
-          placeholder={personal ? "Имя" : "улица Примерная, дом 1"}
-          value={personal ? name : address}
-          maxLength={personal ? 24 : 100}
-          required
-          pattern=".*\S.*"
-          onChange={(e) =>
-            personal ? set(e.target.value) : save(e.target.value)
-          }
+          placeholder="Улица, дом, квартира"
+          value={address}
+          minLength={5}
+          maxLength={100}
+          required={!personal}
+          onChange={(e) => save(e.target.value)}
         />
       </label>
       <button className="primary">Сохранить</button>
@@ -240,8 +320,12 @@ export function Account() {
           {state.user && (
             <button
               onClick={() => {
-                state.update({ user: "", demo: false });
-                profile.name = profile.address = "";
+                state.update({ user: "", demo: false, usePoints: false });
+                profile.name =
+                  profile.phone =
+                  profile.birth =
+                  profile.address =
+                    "";
                 clearDraft();
                 nav("/");
               }}
@@ -276,7 +360,7 @@ export function Account() {
                               orders.length,
                               state.fav.length + state.saved.length,
                               state.compare.length,
-                              "580 баллов",
+                              pointsLabel(state.balance),
                             ][i]
                           }
                         </b>
@@ -291,7 +375,7 @@ export function Account() {
                   <section>
                     <h2>Последний заказ</h2>
                     <Link className="panel" to={route("orders/" + last.number)}>
-                      <img src={img(db[last.lines[0].id].images[0])} alt="" />
+                      <img src={img(db[last.lines[0].id].cover)} alt="" />
                       <div>
                         <b>Заказ № {last.number}</b>
                         <small>от {last.date}</small>
@@ -299,7 +383,12 @@ export function Account() {
                       </div>
                       <b>
                         {money(
-                          sum(last.lines, last.promo, last.shipping).total,
+                          sum(
+                            last.lines,
+                            last.promo,
+                            last.shipping,
+                            last.points,
+                          ).total,
                         )}
                       </b>
                       <ChevronRight />
@@ -309,7 +398,7 @@ export function Account() {
                 <Link className="banner" to="/account/bonus">
                   <img src={img("bonus")} alt="" />
                   <h3>Ваши бонусы</h3>
-                  <h2 className="red">580 баллов</h2>
+                  <h2 className="red">{pointsLabel(state.balance)}</h2>
                   <small>Демонстрационный баланс</small>
                 </Link>
               </div>
