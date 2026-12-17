@@ -57,6 +57,7 @@ dialog:has(.tryPanel) {
   color: var(--muted);
 }
 .tryTools .swatches {
+  flex-wrap: wrap;
   padding: 3px 4px;
   gap: 14px;
 }

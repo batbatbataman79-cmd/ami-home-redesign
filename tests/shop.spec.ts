@@ -329,10 +329,10 @@ test("Примерка Бергамо на телефоне", async ({ page: p }
   await d.locator("input[type=file]").setInputFiles("public/img/room5.webp");
   await expect(d.getByText("Ваше фото")).toBeVisible();
   const placed = await pixels();
-  await d.getByText("Без дивана").click();
+  await d.getByText("Без товара").click();
   await expect(save).toBeDisabled();
   await expect.poll(pixels).not.toEqual(placed);
-  await d.getByText("С диваном").click();
+  await d.getByText("С товаром").click();
   await expect.poll(pixels).toBe(placed);
   await canvas.press("ArrowLeft");
   await expect.poll(pixels).not.toEqual(placed);
@@ -350,16 +350,50 @@ test("Примерка Бергамо на телефоне", async ({ page: p }
   const download = p.waitForEvent("download");
   await save.click();
   expect((await download).suggestedFilename()).toBe("bergamo.jpg");
-  await d
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "broken.jpg",
-      mimeType: "image/jpeg",
-      buffer: Buffer.from("bad"),
-    });
+  await d.locator("input[type=file]").setInputFiles({
+    name: "broken.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("bad"),
+  });
   await expect(d.getByRole("alert")).toBeVisible();
   await p.keyboard.press("Escape");
   await expect(d).toHaveCount(0);
   await p.goto("./#/product/milan");
-  await expect(p.locator(".tryRoom")).toHaveCount(0);
+  await p.locator(".tryRoom").click();
+  await expect(d).toContainText("Милан");
+  await expect(save).toBeEnabled();
+  const bed = p.waitForEvent("download");
+  await save.click();
+  expect((await bed).suggestedFilename()).toBe("milan.jpg");
+});
+
+test("Примерка всех моделей каталога", async ({ page: p }) => {
+  test.setTimeout(180000);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  for (const [i, product] of products.entries()) {
+    await p.setViewportSize({
+      width: [320, 390, 768, 1024, 1440, 1920][i % 6],
+      height: 900,
+    });
+    await p.goto("./#/product/" + product.id);
+    await p.locator(".tryRoom").click();
+    const d = p.locator("dialog");
+    await expect(d.getByText("Сохранить фото")).toBeEnabled();
+    await expect(d.locator("h2")).toContainText(product.name);
+    await expect(d).toContainText(product.sizes);
+    expect(
+      await d.evaluate((e) => e.scrollWidth - e.clientWidth),
+      product.id,
+    ).toBeLessThanOrEqual(1);
+    const slider = d.getByRole("slider");
+    expect(Number(await slider.inputValue())).toBeGreaterThan(0);
+    if (product.colors.length > 1) {
+      await d.locator(".swatches button").nth(1).click();
+      await expect(d.locator(".swatches button").nth(1)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    }
+    await p.keyboard.press("Escape");
+  }
 });

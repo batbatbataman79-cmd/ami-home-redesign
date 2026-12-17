@@ -1,22 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, ImagePlus, RotateCcw } from "lucide-react";
-import { img, palette } from "./data";
+import { img, palette, type Product } from "./data";
 import "./preview.css";
 
 type Pose = { x: number; y: number; size: number };
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(v, max));
-function fit(p: Pose, aspect: number) {
-  const size = clamp(p.size, 15, Math.min(96, 210 / aspect));
+function fit(p: Pose, ratio: number) {
+  const size = clamp(
+    p.size,
+    1,
+    Math.max(1, Math.floor(Math.min(96, 94 / ratio))),
+  );
   return {
     size,
     x: clamp(p.x, size / 200, 1 - size / 200),
-    y: clamp(p.y, (size / 100) * aspect * 0.4, 0.985),
+    y: clamp(p.y, (size * ratio) / 100, 0.985),
   };
 }
 
 // Use the strongest continuous horizontal edge in the lower half as the skirting board.
-// All positions refer to the centre of the base of the sofa, in image fractions.
+// All positions refer to the centre of the base of the product, in image fractions.
 function analyse(image: HTMLImageElement) {
   const sample = document.createElement("canvas");
   sample.width = 120;
@@ -56,18 +60,11 @@ function analyse(image: HTMLImageElement) {
   }
   let sum = 0;
   for (let i = 20; i < 100; i++) sum += light(i, floor - 6);
-  const pose = fit(
-    {
-      x: x / 120,
-      y: Math.min(0.93, floor / 100 + 0.115),
-      size: Math.round(clamp(105 / aspect, 42, 86)),
-    },
-    aspect,
-  );
   return {
     image,
     aspect,
-    pose,
+    x: x / 120,
+    floor: floor / 100,
     brightness: clamp(0.65 + sum / 48000, 0.7, 1.04),
   };
 }
@@ -77,12 +74,53 @@ async function load(src: string) {
   await image.decode();
   return image;
 }
+// Preserve luminance detail and alpha. Keep dark legs and light bedding untinted.
+function tint(item: HTMLImageElement, hex: string) {
+  const layer = document.createElement("canvas");
+  layer.width = item.width;
+  layer.height = item.height;
+  const ctx = layer.getContext("2d")!;
+  ctx.drawImage(item, 0, 0);
+  const frame = ctx.getImageData(0, 0, item.width, item.height),
+    data = frame.data;
+  const target =
+    hex === "#fff"
+      ? [255, 255, 255]
+      : [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  let sum = 0,
+    count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const l = (data[i] + 2 * data[i + 1] + data[i + 2]) / 4;
+    if (data[i + 3] > 128 && l > 38 && l < 232) {
+      sum += l;
+      count++;
+    }
+  }
+  const base = count ? sum / count : 150;
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const l = (data[i] + 2 * data[i + 1] + data[i + 2]) / 4;
+    const neutral =
+      Math.max(data[i], data[i + 1], data[i + 2]) -
+      Math.min(data[i], data[i + 1], data[i + 2]);
+    const weight =
+      clamp((l - 14) / 40, 0, 1) * clamp((235 - l + neutral) / 30, 0, 1);
+    for (let channel = 0; channel < 3; channel++) {
+      const tone = target[channel] * 0.93 + (l - base) * 0.92;
+      data[i + channel] += weight * (tone - data[i + channel]);
+    }
+  }
+  ctx.putImageData(frame, 0, 0);
+  return layer;
+}
 type Scene = ReturnType<typeof analyse>;
 export function RoomPreview({
+  product,
   color,
   variants,
   choose,
 }: {
+  product: Product;
   color: string;
   variants: Record<string, string>;
   choose: (color: string) => void;
@@ -91,30 +129,57 @@ export function RoomPreview({
     file = useRef<HTMLInputElement>(null);
   const drag = useRef<{ dx: number; dy: number; id: number } | null>(null);
   const [scene, setScene] = useState<Scene>(),
-    [pose, setPose] = useState<Pose>(),
+    [adjusted, setPose] = useState<Pose>(),
     [before, showBefore] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [custom, setCustom] = useState(false);
-  const shade = variants[color] ? color : "Бежевый";
+
   const source = img(
-    variants[shade] ? "cut-" + variants[shade] : "cut-bergamo",
+    variants[color] ? "cut-" + variants[color] : product.cover,
   );
-  const [sofa, setSofa] = useState<HTMLImageElement>();
+  const approximate = color !== product.color && !variants[color];
+  const [item, setItem] = useState<HTMLImageElement>();
+  const renderItem = useMemo(
+    () => (item && approximate ? tint(item, palette[color]) : item),
+    [item, approximate, color],
+  );
+  const ready = item?.src === new URL(source, document.baseURI).href;
+  const wall = product.id === "s2";
+  const sampleRoom = wall || product.h >= 140 ? "try-wall" : "try-room";
+  const ratio = scene && item ? (scene.aspect * item.height) / item.width : 1;
+  const maxSize = Math.max(1, Math.floor(Math.min(96, 94 / ratio)));
+  const initial =
+    scene &&
+    fit(
+      {
+        x: scene.x,
+        y: wall ? scene.floor * 0.72 : Math.min(0.94, scene.floor + 0.115),
+        size: Math.round(
+          Math.min(
+            maxSize,
+            Math.max(10, ((105 / scene.aspect) * product.w) / 220),
+            (wall ? 36 : 78) / ratio,
+          ),
+        ),
+      },
+      ratio,
+    );
+  const pose = adjusted ? fit(adjusted, ratio) : initial;
   useEffect(() => {
     let active = true;
     load(source)
       .then((im) => {
-        if (active) setSofa(im);
+        if (active) setItem(im);
       })
       .catch(() => {
-        if (active) setError("Не удалось загрузить фото дивана.");
+        if (active) setError("Не удалось загрузить фото товара.");
       });
     return () => {
       active = false;
     };
   }, [source]);
-  async function changeRoom(photo?: File) {
+  async function changeRoom(sample: string, photo?: File) {
     if (
       photo &&
       (!/^image\/(jpeg|webp|png|heic|heif|avif)$/i.test(photo.type) ||
@@ -125,12 +190,12 @@ export function RoomPreview({
     }
     setBusy(true);
     setError("");
-    const url = photo ? URL.createObjectURL(photo) : img("try-room");
+    const url = photo ? URL.createObjectURL(photo) : img(sample);
     try {
       const room = analyse(await load(url));
       setCustom(!!photo);
       setScene(room);
-      setPose(room.pose);
+      setPose(undefined);
       showBefore(false);
     } catch {
       setError("Не удалось открыть снимок. Попробуйте JPG или PNG.");
@@ -140,8 +205,8 @@ export function RoomPreview({
     }
   }
   useEffect(() => {
-    void changeRoom();
-  }, []);
+    void changeRoom(sampleRoom);
+  }, [sampleRoom]);
   useEffect(() => {
     const el = canvas.current;
     if (!el || !scene || !pose) return;
@@ -155,32 +220,33 @@ export function RoomPreview({
     const ctx = el.getContext("2d")!;
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(image, 0, 0, w, h);
-    if (before || !sofa) return;
+    if (before || !item || !ready || !renderItem) return;
     const width = (w * pose.size) / 100,
-      height = (width * sofa.height) / sofa.width;
+      height = (width * item.height) / item.width;
     ctx.save();
     ctx.translate(w * pose.x, h * pose.y);
-    for (const [spread, depth, alpha] of [
-      [0.64, 0.073, 0.45],
-      [0.53, 0.022, 0.7],
-    ]) {
-      ctx.save();
-      ctx.scale(width * spread, width * depth);
-      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      shadow.addColorStop(0, "rgba(35,21,10," + alpha + ")");
-      shadow.addColorStop(1, "rgba(35,21,10,0)");
-      ctx.fillStyle = shadow;
-      ctx.fillRect(-1, -1, 2, 2);
-      ctx.restore();
-    }
+    if (!wall && product.id !== "rug")
+      for (const [spread, depth, alpha] of [
+        [0.64, 0.073, 0.45],
+        [0.53, 0.022, 0.7],
+      ]) {
+        ctx.save();
+        ctx.scale(width * spread, width * depth);
+        const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        shadow.addColorStop(0, "rgba(35,21,10," + alpha + ")");
+        shadow.addColorStop(1, "rgba(35,21,10,0)");
+        ctx.fillStyle = shadow;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+      }
     ctx.filter = "brightness(" + brightness + ")";
-    ctx.drawImage(sofa, -width / 2, -height, width, height);
+    ctx.drawImage(renderItem, -width / 2, -height, width, height);
     ctx.restore();
-  }, [scene, pose, sofa, before]);
+  }, [scene, pose, item, before, ready, wall, product.id, renderItem]);
   function move(p: Pose) {
     if (scene) {
       showBefore(false);
-      setPose(fit(p, scene.aspect));
+      setPose(fit(p, ratio));
     }
   }
   function point(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -196,7 +262,10 @@ export function RoomPreview({
         <canvas
           ref={canvas}
           tabIndex={0}
-          aria-label="Примерка дивана. Перемещайте диван пальцем или клавишами со стрелками."
+          aria-label={
+            product.name +
+            ". Перемещайте предмет пальцем или клавишами со стрелками."
+          }
           onPointerDown={(e) => {
             if (!pose || !e.isPrimary || before) return;
             const p = point(e);
@@ -241,7 +310,7 @@ export function RoomPreview({
           disabled={!scene}
           onClick={() => showBefore(!before)}
         >
-          {before ? "С диваном" : "Без дивана"}
+          {before ? "С товаром" : "Без товара"}
         </button>
       </div>
       <div className="tryTools">
@@ -257,7 +326,7 @@ export function RoomPreview({
           accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void changeRoom(f);
+            if (f) void changeRoom(sampleRoom, f);
             e.target.value = "";
           }}
         />
@@ -278,34 +347,36 @@ export function RoomPreview({
         {scene && pose && (
           <>
             <div>
-              Цвет · <b>{shade}</b>
+              Цвет · <b>{color}</b>
             </div>
-            <div className="swatches">
-              {["Бежевый", ...Object.keys(variants)].map((c) => (
-                <button
-                  key={c}
-                  aria-label={c}
-                  title={c}
-                  aria-pressed={shade === c}
-                  style={{ background: palette[c] }}
-                  onClick={() => {
-                    choose(c);
-                    showBefore(false);
-                  }}
-                />
-              ))}
-            </div>
-            {color !== shade && (
+            {product.colors.length > 1 && (
+              <div className="swatches">
+                {product.colors.map((c) => (
+                  <button
+                    key={c}
+                    aria-label={c}
+                    title={c}
+                    aria-pressed={color === c}
+                    style={{ background: palette[c] }}
+                    onClick={() => {
+                      choose(c);
+                      showBefore(false);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+            {approximate && (
               <small>
-                Выбранного оттенка нет для примерки. Показан бежевый.
+                Цвет смоделирован и может отличаться от реальной обивки.
               </small>
             )}
             <label>
               Размер на фото
               <input
                 type="range"
-                min="15"
-                max={Math.floor(Math.min(96, 210 / scene.aspect))}
+                min="1"
+                max={maxSize}
                 value={pose.size}
                 onChange={(e) =>
                   move({ ...pose, size: Number(e.target.value) })
@@ -313,29 +384,24 @@ export function RoomPreview({
               />
             </label>
             <small>
-              Перетащите диван на нужное место. Масштаб приблизительный, ширина
-              дивана 220 см.
+              Перетащите предмет на нужное место. Масштаб приблизительный.
+              Размеры модели — {product.sizes}.
             </small>
             <div className="tryActions">
               <button
                 className="outline"
                 aria-label="Вернуть исходное положение"
                 title="Вернуть исходное положение"
-                onClick={() => move(scene.pose)}
+                onClick={() => initial && move(initial)}
               >
                 <RotateCcw />
               </button>
               <button
                 className="outline"
-                disabled={
-                  !sofa ||
-                  busy ||
-                  before ||
-                  !sofa.src.endsWith(source.replace(/^\.\//, ""))
-                }
+                disabled={!ready || busy || before}
                 onClick={() => {
                   const a = document.createElement("a");
-                  a.download = "bergamo.jpg";
+                  a.download = product.id + ".jpg";
                   a.href = canvas.current!.toDataURL("image/jpeg", 0.92);
                   a.click();
                 }}

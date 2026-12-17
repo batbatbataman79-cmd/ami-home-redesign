@@ -146,23 +146,19 @@ export function ProductPage() {
               <Fav id={id} />
             </div>
           </div>
-          {id === "bergamo" && (
-            <button
-              className="outline tryRoom"
-              onClick={() => setPreview(true)}
-            >
-              <ImagePlus />
-              Примерить в своей комнате
-            </button>
-          )}
+          <button className="outline tryRoom" onClick={() => setPreview(true)}>
+            <ImagePlus />
+            Примерить в своей комнате
+          </button>
           {preview && (
             <Popup
-              title="Бергамо в вашей комнате"
+              title={p.name + " в вашей комнате"}
               close={() => setPreview(false)}
             >
               <RoomPreview
                 color={color ?? p.color}
-                variants={colorImages}
+                product={p}
+                variants={id === "bergamo" ? colorImages : {}}
                 choose={(c) => {
                   setPic(0);
                   setColor(c);
